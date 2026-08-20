@@ -5,6 +5,7 @@ services:
     hostname: app01
     ports:
       - "2222:22"
+      - "8081:8081"
 
   app02:
     image: devops-fleet-node:1.0
@@ -12,6 +13,7 @@ services:
     hostname: app02
     ports:
       - "2223:22"
+      - "8082:8081"
 
   app03:
     image: devops-fleet-node:1.0
@@ -19,3 +21,4 @@ services:
     hostname: app03
     ports:
       - "2224:22"
+      - "8083:8081"
