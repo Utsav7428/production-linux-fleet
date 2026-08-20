@@ -1,0 +1,21 @@
+services:
+  app01:
+    image: devops-fleet-node:1.0
+    container_name: app01
+    hostname: app01
+    ports:
+      - "2222:22"
+
+  app02:
+    image: devops-fleet-node:1.0
+    container_name: app02
+    hostname: app02
+    ports:
+      - "2223:22"
+
+  app03:
+    image: devops-fleet-node:1.0
+    container_name: app03
+    hostname: app03
+    ports:
+      - "2224:22"

@@ -1,0 +1,67 @@
+---
+- name: Configure Linux fleet baseline
+  hosts: app
+  become: true
+  gather_facts: true
+
+  tasks:
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install common packages
+      ansible.builtin.apt:
+        name:
+          - curl
+          - wget
+          - vim
+          - git
+          - htop
+          - unzip
+          - ca-certificates
+          - python3
+        state: present
+
+    - name: Create deploy user
+      ansible.builtin.user:
+        name: deploy
+        shell: /bin/bash
+        create_home: true
+        state: present
+
+    - name: Create application directory
+      ansible.builtin.file:
+        path: /opt/apps
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: "0755"
+
+    - name: Set timezone symlink
+      ansible.builtin.file:
+        src: /usr/share/zoneinfo/Asia/Kolkata
+        dest: /etc/localtime
+        state: link
+        force: true
+
+    - name: Set timezone configuration
+      ansible.builtin.copy:
+        content: "Asia/Kolkata\n"
+        dest: /etc/timezone
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Display server information
+      ansible.builtin.debug:
+        msg:
+          - "Hostname: {{ ansible_hostname }}"
+          - "OS: {{ ansible_distribution }} {{ ansible_distribution_version }}"
+          - "Kernel: {{ ansible_kernel }}"
+          - "Architecture: {{ ansible_architecture }}"
+          - "CPU: {{ ansible_processor_vcpus }}"
+          - "Memory: {{ ansible_memtotal_mb }} MB"
+          - "Python: {{ ansible_python.executable }}"
+          - "Timezone: Asia/Kolkata"

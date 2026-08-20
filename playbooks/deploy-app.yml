@@ -1,0 +1,70 @@
+---
+- name: Deploy fleet application
+  hosts: app
+  become: true
+  gather_facts: true
+
+  tasks:
+
+    - name: Create application directory
+      ansible.builtin.file:
+        path: /opt/apps/fleet-demo
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: "0755"
+
+    - name: Deploy application
+      ansible.builtin.copy:
+        src: ../app/server.py
+        dest: /opt/apps/fleet-demo/server.py
+        owner: deploy
+        group: deploy
+        mode: "0755"
+
+    - name: Check Python installation
+      ansible.builtin.command:
+        cmd: python3 --version
+      register: python_version
+      changed_when: false
+
+    - name: Display Python version
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} is running {{ python_version.stdout }}"
+
+    - name: Find existing fleet demo process
+      ansible.builtin.shell:
+        cmd: "pgrep -u deploy -f '^python3 /opt/apps/fleet-demo/server.py$' || true"
+      register: fleet_process
+      changed_when: false
+
+    - name: Stop existing fleet demo process
+      ansible.builtin.shell:
+        cmd: "kill {{ fleet_process.stdout }}"
+      when: fleet_process.stdout | trim != ""
+      changed_when: true
+
+    - name: Start fleet demo application
+      ansible.builtin.shell:
+        cmd: |
+          nohup python3 /opt/apps/fleet-demo/server.py \
+            > /opt/apps/fleet-demo/app.log 2>&1 &
+      become_user: deploy
+
+    - name: Wait for application to start
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 8081
+        delay: 1
+        timeout: 10
+
+    - name: Check application health
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8081/health
+        return_content: true
+        status_code: 200
+      register: health_response
+
+    - name: Display health response
+      ansible.builtin.debug:
+        msg: "{{ health_response.content }}"
